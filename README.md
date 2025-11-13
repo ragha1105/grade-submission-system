@@ -2,18 +2,18 @@
 
 A comprehensive full-stack Spring Boot application for managing student grades with JWT authentication, REST API, and a modern web interface.
 
-## 🚀 Features
+## Features
 
-- **🔐 JWT Authentication**: Secure token-based authentication system
-- **📡 RESTful API**: Complete REST endpoints for Students, Courses, and Grades management
-- **🌐 Web Interface**: User-friendly HTML interface built with Thymeleaf
-- **💾 Database**: H2 in-memory database with Spring Data JPA
-- **🛡️ Spring Security**: Comprehensive security implementation with custom filters
-- **📊 Auto-Enrollment**: Students are automatically enrolled in courses on startup
-- **✅ Data Validation**: Input validation using Bean Validation API
-- **🎨 Modern UI**: Responsive design with clean, modern styling
+- ** JWT Authentication**: Secure token-based authentication system
+- ** RESTful API**: Complete REST endpoints for Students, Courses, and Grades management
+- ** Web Interface**: User-friendly HTML interface built with Thymeleaf
+- ** Database**: H2 in-memory database with Spring Data JPA
+- ** Spring Security**: Comprehensive security implementation with custom filters
+- ** Auto-Enrollment**: Students are automatically enrolled in courses on startup
+- ** Data Validation**: Input validation using Bean Validation API
+- ** Modern UI**: Responsive design with clean, modern styling
 
-## 🛠️ Technologies
+## Technologies
 
 - **Spring Boot** 2.7.2
 - **Spring Security** with JWT
@@ -24,7 +24,7 @@ A comprehensive full-stack Spring Boot application for managing student grades w
 - **Java** 17
 - **Maven** (for dependency management)
 
-## 📋 Prerequisites
+## Prerequisites
 
 Before running this application, ensure you have:
 
@@ -32,7 +32,7 @@ Before running this application, ensure you have:
 - **Maven 3.6+** installed (or use the included Maven Wrapper)
 - **Git** installed (for version control)
 
-## 🏃 Getting Started
+## Getting Started
 
 ### 1. Clone or Download the Project
 
@@ -180,14 +180,14 @@ grade-submission-project/
 └── README.md                    # This file
 ```
 
-## 🔒 Security
+## Security
 
 - JWT tokens expire after **2 hours**
 - All API endpoints (except `/user/register` and `/authenticate`) require authentication
 - Web pages are accessible, but API calls require JWT tokens stored in browser localStorage
 - Passwords are encrypted using BCrypt
 
-## 🧪 Testing
+## Testing
 
 Run the test suite:
 
@@ -195,21 +195,21 @@ Run the test suite:
 .\mvnw.cmd test
 ```
 
-## 📝 Notes
+## Notes
 
 - The application uses an **in-memory H2 database**, so data is lost when the application stops
 - User accounts are **preserved** across restarts
 - Students, courses, and grades are **reset** on each application start
 - IDs start from **1** on each restart
 
-## 🤝 Contributing
+## Contributing
 
 This is a portfolio project. Feel free to fork and modify as needed.
 
-## 📄 License
+## License
 
 This project is part of a Spring Boot bootcamp course.
 
-## 👨‍💻 Author
+## Author
 
 Created as part of Spring Boot learning journey.
