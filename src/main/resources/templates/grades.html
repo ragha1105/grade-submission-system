@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade Submission - Grades</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1>Grade Submission System</h1>
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/students">Students</a>
+                <a href="/courses">Courses</a>
+                <a href="/grades">Grades</a>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+    <div class="container">
+        <div class="page-header">
+            <h2>Grades</h2>
+            <button class="btn-primary" onclick="showAddGradeForm()">Add Grade</button>
+        </div>
+        
+        <div id="addGradeForm" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('addGradeForm')">&times;</span>
+                <h3>Add Grade</h3>
+                <form id="gradeForm">
+                    <div class="form-group">
+                        <label>Student:</label>
+                        <select id="gradeStudentId" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Course:</label>
+                        <select id="gradeCourseId" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Score:</label>
+                        <input type="text" id="gradeScore" placeholder="A, B, C, D, F" required>
+                    </div>
+                    <button type="submit">Save</button>
+                </form>
+            </div>
+        </div>
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Score</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="gradesTable">
+                <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <script th:src="@{/js/app.js}"></script>
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = '/';
+
+        let students = [];
+        let courses = [];
+
+        async function loadData() {
+            try {
+                [students, courses] = await Promise.all([
+                    fetch('/student/all', { headers: { 'Authorization': token } }).then(r => r.json()),
+                    fetch('/course/all', { headers: { 'Authorization': token } }).then(r => r.json())
+                ]);
+
+                const studentSelect = document.getElementById('gradeStudentId');
+                studentSelect.innerHTML = '<option value="">Select a student</option>' + 
+                    students.map(s => 
+                        `<option value="${s.id}">${s.name}</option>`
+                    ).join('');
+
+                // Add event listener to filter courses when student is selected
+                studentSelect.addEventListener('change', async function() {
+                    await updateCourseDropdown(this.value);
+                });
+
+                // Initially disable course dropdown
+                const courseSelect = document.getElementById('gradeCourseId');
+                courseSelect.innerHTML = '<option value="">Select a student first</option>';
+                courseSelect.disabled = true;
+
+                loadGrades();
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        async function updateCourseDropdown(studentId) {
+            const courseSelect = document.getElementById('gradeCourseId');
+            
+            if (!studentId) {
+                courseSelect.innerHTML = '<option value="">Select a student first</option>';
+                courseSelect.disabled = true;
+                return;
+            }
+
+            try {
+                // Fetch enrolled courses for the selected student
+                const response = await fetch(`/student/${studentId}/courses`, {
+                    headers: { 'Authorization': token }
+                });
+                const enrolledCourses = await response.json();
+
+                if (enrolledCourses.length === 0) {
+                    courseSelect.innerHTML = '<option value="">No enrolled courses</option>';
+                    courseSelect.disabled = true;
+                } else {
+                    courseSelect.innerHTML = '<option value="">Select a course</option>' +
+                        enrolledCourses.map(c => 
+                            `<option value="${c.id}">${c.subject} (${c.code})</option>`
+                        ).join('');
+                    courseSelect.disabled = false;
+                }
+            } catch (error) {
+                console.error('Error loading enrolled courses:', error);
+                courseSelect.innerHTML = '<option value="">Error loading courses</option>';
+                courseSelect.disabled = true;
+            }
+        }
+
+        async function loadGrades() {
+            try {
+                const response = await fetch('/grade/all', {
+                    headers: { 'Authorization': token }
+                });
+                const grades = await response.json();
+                
+                const tbody = document.getElementById('gradesTable');
+                tbody.innerHTML = grades.map(g => {
+                    const student = students.find(s => s.id === g.student?.id);
+                    const course = courses.find(c => c.id === g.course?.id);
+                    return `
+                        <tr>
+                            <td>${student?.name || 'N/A'}</td>
+                            <td>${course?.subject || 'N/A'} (${course?.code || 'N/A'})</td>
+                            <td>${g.score}</td>
+                            <td>
+                                <button onclick="deleteGrade(${g.student?.id}, ${g.course?.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading grades:', error);
+            }
+        }
+
+        document.getElementById('gradeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const studentId = document.getElementById('gradeStudentId').value;
+            const courseId = document.getElementById('gradeCourseId').value;
+            const score = document.getElementById('gradeScore').value;
+            
+            try {
+                const response = await fetch(`/grade/student/${studentId}/course/${courseId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token
+                    },
+                    body: JSON.stringify({ score })
+                });
+                
+                if (response.ok) {
+                    closeModal('addGradeForm');
+                    document.getElementById('gradeForm').reset();
+                    // Reset course dropdown
+                    const courseSelect = document.getElementById('gradeCourseId');
+                    courseSelect.innerHTML = '<option value="">Select a student first</option>';
+                    courseSelect.disabled = true;
+                    loadGrades();
+                } else {
+                    const error = await response.text();
+                    alert('Failed to add grade: ' + error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        });
+
+        async function deleteGrade(studentId, courseId) {
+            if (!confirm('Are you sure you want to delete this grade?')) return;
+            
+            try {
+                const response = await fetch(`/grade/student/${studentId}/course/${courseId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': token }
+                });
+                
+                if (response.ok) {
+                    loadGrades();
+                } else {
+                    alert('Failed to delete grade');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function showAddGradeForm() {
+            // Reset form when opening
+            document.getElementById('gradeForm').reset();
+            const courseSelect = document.getElementById('gradeCourseId');
+            courseSelect.innerHTML = '<option value="">Select a student first</option>';
+            courseSelect.disabled = true;
+            document.getElementById('addGradeForm').style.display = 'block';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
+

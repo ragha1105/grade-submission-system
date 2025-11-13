@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade Submission - Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1>Grade Submission System</h1>
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/students">Students</a>
+                <a href="/courses">Courses</a>
+                <a href="/grades">Grades</a>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+    <div class="container">
+        <div class="dashboard">
+            <h2>Dashboard</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <h3 id="studentCount">-</h3>
+                    <p>Students</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="courseCount">-</h3>
+                    <p>Courses</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="gradeCount">-</h3>
+                    <p>Grades</p>
+                </div>
+            </div>
+            <div class="quick-actions">
+                <a href="/students" class="action-btn">Manage Students</a>
+                <a href="/courses" class="action-btn">Manage Courses</a>
+                <a href="/grades" class="action-btn">View Grades</a>
+            </div>
+        </div>
+    </div>
+    <script th:src="@{/js/app.js}"></script>
+    <script>
+        async function loadStats() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/';
+                return;
+            }
+
+            try {
+                const [students, courses, grades] = await Promise.all([
+                    fetch('/student/all', { headers: { 'Authorization': token } }).then(r => r.json()),
+                    fetch('/course/all', { headers: { 'Authorization': token } }).then(r => r.json()),
+                    fetch('/grade/all', { headers: { 'Authorization': token } }).then(r => r.json())
+                ]);
+
+                document.getElementById('studentCount').textContent = students.length;
+                document.getElementById('courseCount').textContent = courses.length;
+                document.getElementById('gradeCount').textContent = grades.length;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        loadStats();
+    </script>
+</body>
+</html>
+
+
